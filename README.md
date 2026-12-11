@@ -1,51 +1,40 @@
 # http-server
 
-A small C++ client/server networking demo using Winsock on Windows.
+A small static-file HTTP/1.1 server in C++ using Winsock (Windows).
 
-> **Note:** Despite the repository name, this project does not currently implement HTTP. It demonstrates a basic TCP connection and message exchange over the loopback interface.
+## Features
+- Serves files from `public/` with the correct `Content-Type`
+- Handles `GET` and `HEAD`; returns 400, 403, 404 and 405 where appropriate
+- Reads requests correctly even when TCP splits them across several `recv()` calls
+- One thread per client
+- Blocks path traversal (`..`, `%2e%2e`, backslashes, drive letters)
 
-## What it does
+## Build (from the project root)
 
-- The server listens on `127.0.0.1:55555` and accepts one client connection.
-- The client prompts for a line of text and sends it to the server.
-- The server prints the received message and replies with `Message received`.
-- Both programs use the Windows Winsock 2.2 API.
+MinGW / MSYS2:
 
-## Requirements
+    mkdir build
+    g++ -std=c++17 -Wall src/main.cpp src/server.cpp src/request.cpp src/response.cpp src/utils.cpp -o build/server.exe -lws2_32 -pthread
 
-- Windows
-- A C++ compiler with the Windows SDK / Winsock headers and libraries (for example, MSVC)
+MSVC (Developer Command Prompt):
 
-## Build
+    mkdir build
+    cl /EHsc /std:c++17 /Fe:build\server.exe /Fo:build\ src\main.cpp src\server.cpp src\request.cpp src\response.cpp src\utils.cpp Ws2_32.lib
 
-From a **Developer Command Prompt for Visual Studio** (or a shell with the MSVC compiler environment configured), run:
+## Run (from the project root, so `public/` is found)
 
-```bat
-cl /EHsc server.cpp Ws2_32.lib /Fe:server.exe
-cl /EHsc client.cpp Ws2_32.lib /Fe:client.exe
-```
+    .\build\server.exe          # port 55555
+    .\build\server.exe 8080     # custom port
 
-## Run
+Then open http://127.0.0.1:55555
 
-1. Open a terminal and start the server:
+## Layout
 
-   ```bat
-   server.exe
-   ```
-
-2. Open a second terminal and start the client:
-
-   ```bat
-   client.exe
-   ```
-
-3. Enter a message in the client terminal. The server displays it and sends its confirmation back to the client.
-
-Both programs use the fixed loopback address and port in the source, so run them on the same machine. The server handles one connection per run.
-
-## Source files
-
-| File | Purpose |
+| File | Job |
 | --- | --- |
-| `server.cpp` | Listens for a TCP connection, receives a message, and sends a confirmation. |
-| `client.cpp` | Connects to the local server, sends a user-entered message, and prints the reply. |
+| `src/main.cpp` | Entry point |
+| `src/server.*` | Sockets, accept loop, threads, reading and sending bytes |
+| `src/request.*` | Parses raw text into method, path, headers |
+| `src/response.*` | Builds the response text |
+| `src/utils.*` | File reading, MIME types, URL decoding, path safety |
+| `public/` | Files that get served |
